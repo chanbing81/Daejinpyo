@@ -94,11 +94,19 @@ textarea{min-height:145px;resize:vertical}
 #stats .row>div{background:#0e1a1e;border:1px solid #2b4147;border-radius:12px;padding:11px;text-align:center;color:var(--muted);font-size:11px}
 #stats b{display:block;color:var(--mint2);font-size:20px;margin-top:3px}
 @media print{header,.tabs,.action,#tMatchSelect,.lookup-card{display:none!important}body{background:#fff;color:#111}.card,.de-lane,.de-card{background:#fff;color:#111;border-color:#bbb}}
+
+.round-progress{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#cfe7e2}
+.round-progress b{color:var(--mint2)}
+.bye-banner{background:#18323a;border:1px solid #3c6a74;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:12px;color:#d6f2f0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.match.unpicked{box-shadow:0 0 0 1px rgba(243,200,117,.45);border-radius:11px}
+.de-card.search-hit{outline:2px solid var(--gold);box-shadow:0 0 12px rgba(243,200,117,.45)}
+.de-col-title{user-select:none}
+.rule-banner{font-size:11px;color:#b2cccc;background:#112025;border:1px solid #2b4147;border-radius:9px;padding:7px 10px;margin:8px 0;text-align:center}
 </style></head><body>
 <header>
-  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-80</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
+  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-83</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
   <div class="hdr-actions">
-    <button id="downloadHtml" type="button" class="primary">HTML 다운로드</button>
+    <button id="downloadHtml" type="button" class="primary" title="현재 데이터는 포함되지 않은 빈 앱 HTML 파일 저장">앱 HTML 저장</button>
     <button id="printBtn" type="button">인쇄 / PDF</button>
   </div>
 </header>
@@ -113,11 +121,7 @@ textarea{min-height:145px;resize:vertical}
 
 <section id="bracket" class="page on">
   <h2>SWISS SYSTEM</h2><div class="sub">스위스 시스템 · 랜덤 매칭 · 재대결 방지</div>
-  <div class="card lookup-card">
-    <h3>참가자 대진 찾기</h3>
-    <input id="lookupSwiss" type="search" list="participantNames" placeholder="참가자 이름 검색" autocomplete="off">
-    <div id="lookupSwissResults" class="lookup-results"><div class="tiny">참가자를 검색하면 라운드별 상대가 표시돼.</div></div>
-  </div>
+  <div class="rule-banner">매칭: 무승부=패배 간주 동전적 그룹 · 순위: 승률 → 승자승 → 부츠홀츠 → 최대연승 → 연승시작R</div>
   <div class="card" id="roundCtl" style="display:none;padding:10px 12px;margin:8px 0">
     <div class="row" style="gap:6px"><select id="roundSel" style="padding:7px 10px;font-size:13px"></select><button id="revise" class="primary" style="padding:7px 10px;font-size:12px">결과 수정</button><button id="del" class="danger" style="padding:7px 10px;font-size:12px">라운드 삭제</button></div>
   </div>
@@ -147,7 +151,12 @@ textarea{min-height:145px;resize:vertical}
 </section>
 
 <section id="records" class="page">
-  <div class="card"><h3>스위스 라운드 순위표</h3><div id="swissRank"></div></div>
+  <div class="card lookup-card">
+    <h3>참가자 대진 찾기</h3>
+    <input id="lookupRecords" type="search" list="participantNames" placeholder="참가자 이름 검색" autocomplete="off">
+    <div id="lookupRecordsResults" class="lookup-results"><div class="tiny">참가자를 검색하면 라운드별 상대가 표시돼.</div></div>
+  </div>
+  <div class="card"><h3>스위스 라운드 순위표</h3><div class="rule-banner" style="margin-top:0">순위 기준: 승률(무=0.5승) → 동률 내 승자승 → 부츠홀츠 → 최대연승 → 연승시작R → 이름순</div><div id="swissRank"></div></div>
   <div class="card">
     <h3>전적 현황</h3>
     <div class="row" style="margin-bottom:8px;gap:6px">
@@ -165,11 +174,6 @@ textarea{min-height:145px;resize:vertical}
 </section>
 
 <section id="tournament" class="page">
-  <div class="card lookup-card">
-    <h3>참가자 대진 찾기</h3>
-    <input id="lookupTournament" type="search" list="participantNames" placeholder="참가자 이름 검색" autocomplete="off">
-    <div id="lookupTournamentResults" class="lookup-results"><div class="tiny">참가자를 검색하면 라운드별 상대가 표시돼.</div></div>
-  </div>
   <datalist id="participantNames"></datalist>
   <div class="card">
     <h3>토너먼트 대진 (모든 인원수 지원)</h3>
@@ -189,7 +193,7 @@ textarea{min-height:145px;resize:vertical}
         <button type="button" class="t-filter" data-lane="lb">패자조 (LB)</button>
         <button type="button" class="t-filter" data-lane="gf">그랜드 파이널</button>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:1">
+      <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:1;flex-wrap:wrap">
         <button type="button" id="zoomOut">-</button>
         <span id="zoomLabel" class="tiny" style="min-width:44px;text-align:center">100%</span>
         <button type="button" id="zoomIn">+</button>
@@ -222,7 +226,12 @@ textarea{min-height:145px;resize:vertical}
   </div>
   <div class="card">
     <h3>파일 백업 / 복원</h3>
-    <div class="row"><button id="export" class="primary">JSON 백업 저장</button><label style="text-align:center;padding:10px;border:1px solid #435557;border-radius:9px;cursor:pointer">불러오기<input id="import" type="file" accept="application/json" hidden></label></div>
+    <div class="row">
+      <button id="export" class="primary">현재 대회 JSON 백업</button>
+      <button id="exportLib">전체 보관함(LIB) 백업</button>
+      <label style="text-align:center;padding:10px;border:1px solid #435557;border-radius:9px;cursor:pointer">JSON 불러오기<input id="import" type="file" accept="application/json" hidden></label>
+    </div>
+    <p class="tiny" style="margin-top:6px">불러오기는 단일 대회 백업과 전체 보관함(LIB) 백업을 자동으로 구분해 복원합니다.</p>
     <p id="backupMsg" class="tiny"></p>
   </div>
 </section>
@@ -366,8 +375,8 @@ function refreshEventUI(){
 }
 
 function pair(){
-  let ppl=act(),bye=null;
-  if(ppl.length%2){bye=[...ppl].sort((a,b)=>a.byes-b.byes||a.w-b.w||a.l-b.l)[0];ppl=ppl.filter(p=>p!==bye)}
+  let ppl=act(),skipped=null;
+  if(ppl.length%2){skipped=[...ppl].sort((a,b)=>a.byes-b.byes||a.w-b.w||a.l-b.l)[0];ppl=ppl.filter(p=>p!==skipped)}
   // 매칭용 가상 전적: 무승부(d)를 패배(l)로 간주해 같은 그룹으로 묶음
   const effL=p=>p.l+(p.d||0);
   const recKey=p=>`${p.w}|${effL(p)}`;
@@ -431,13 +440,13 @@ function pair(){
       if(!best.some(([a,b])=>hasMet(a,b))&&best.every(([a,b])=>recKey(a)===recKey(b)))break;
     }
   }
-  if(!best)return{pairs:[],bye,errors:['매칭할 수 없어.']};
+  if(!best)return{pairs:[],skipped,errors:['매칭할 수 없어.']};
   const hasRematch=best.some(([a,b])=>met(a,b));
   const hasDiffRec=best.some(([a,b])=>recKey(a)!==recKey(b));
   const warnings=[];
   if(hasRematch)warnings.push('가능한 모든 조합에서 재대결을 피할 수 없어 일부 재대결 포함');
   if(hasDiffRec)warnings.push('무승부=패배 기준 동전적 그룹 인원 부족으로 일부 다른 그룹과 매칭됨');
-  return{pairs:best,bye,errors:[],warnings};
+  return{pairs:best,skipped,errors:[],warnings};
 }
 function gen(){
   let x=pair();
@@ -460,8 +469,8 @@ function gen(){
     const nameB=pb[0].name.localeCompare(pb[1].name,'ko');
     return (pa[0].name+pa[1].name).localeCompare(pb[0].name+pb[1].name,'ko');
   });
-  let r={n:S.rounds.length+1,m:sortedPairs.map((p,i)=>({id:'m'+Date.now()+i,a:p[0].id,b:p[1].id,w:null})),bye:x.bye?.id||null,saved:false};
-  S.rounds.push(r);S.cur=r.n;if(x.bye)x.bye.byes++;saveState();
+  let r={n:S.rounds.length+1,m:sortedPairs.map((p,i)=>({id:'m'+Date.now()+i,a:p[0].id,b:p[1].id,w:null})),bye:null,skipped:x.skipped?.id||null,saved:false};
+  S.rounds.push(r);S.cur=r.n;if(x.skipped)x.skipped.byes=(x.skipped.byes||0)+1;saveState();
 }
 function current(){return S.rounds.find(r=>r.n===S.cur)}
 let _lastRoundSig='';
@@ -478,9 +487,23 @@ function renderBracket(){
   body.className='';
   const byId=new Map(S.players.map(p=>[p.id,p]));
   const frag=document.createDocumentFragment();
-  let h=document.createElement('div');h.className='bar';h.innerHTML=`<b>ROUND ${r.n}</b><span class="tag">${r.saved?'결과 저장 완료':'경기 결과 입력'}</span>`;frag.append(h);
-  r.m.forEach(m=>{
-    let a=byId.get(m.a),b=byId.get(m.b),d=document.createElement('div');d.className='match';
+  const doneCnt=r.m.filter(m=>!!m.w).length;
+  const totalCnt=r.m.length;
+  const unpickedCnt=totalCnt-doneCnt;
+  let h=document.createElement('div');h.className='bar';
+  h.innerHTML=`<b>ROUND ${r.n}</b><div class="round-progress"><span>입력 완료 <b>${doneCnt} / ${totalCnt}</b></span>${!r.saved&&unpickedCnt>0?'<button type="button" id="jumpUnpicked" style="padding:4px 8px;font-size:11px;border-radius:8px;background:#493b25;border-color:#a8874d;color:#ffe0a1">미입력 이동</button>':''}<span class="tag">${r.saved?'결과 저장 완료':'경기 결과 입력'}</span></div>`;
+  frag.append(h);
+  const skipId=r.skipped||r.bye;
+  if(skipId){
+    const sp=byId.get(skipId);
+    const skipDiv=document.createElement('div');skipDiv.className='bye-banner';
+    skipDiv.innerHTML=`<span>이번 라운드 휴식(미배정): <b>${esc(sp?.name||'?')}</b></span><span class="tag">전적 변동 없음</span>`;
+    frag.append(skipDiv);
+  }
+  r.m.forEach((m,mi)=>{
+    let a=byId.get(m.a),b=byId.get(m.b),d=document.createElement('div');
+    d.className='match'+((!r.saved&&!m.w)?' unpicked':'');
+    d.dataset.matchIdx=mi;
     const wA=m.w===m.a,wB=m.w===m.b,wD=m.w==='draw';
     d.innerHTML=`<div class="side ${wA?'picked win':''}"><small>${a?record(a):''}</small><b>${esc(a?.name||'?')}</b><span class="pickhint">${wA?'✓ 승자 선택됨':'눌러서 승자 선택'}</span></div>
       <div class="vs"><button type="button" class="drawbtn ${wD?'picked':''}" ${r.saved?'disabled':''}>무승부</button></div>
@@ -491,6 +514,13 @@ function renderBracket(){
     frag.append(d);
   });
   body.replaceChildren(frag);
+  const jumpBtn=$('jumpUnpicked');
+  if(jumpBtn){
+    jumpBtn.onclick=()=>{
+      const first=body.querySelector('.match.unpicked');
+      if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
+    };
+  }
   $('shuffle').disabled=r.saved;$('save').disabled=r.saved;$('next').disabled=!r.saved||act().length<2;
 }
 function storeResults(){
@@ -554,14 +584,7 @@ function swissStandings(){
         seen.add(wId);seen.add(lId);
       }
     });
-    if(r.bye&&!seen.has(r.bye)){
-      const sb=streakMap.get(r.bye);
-      if(sb){
-        if(sb.cur===0)sb.curStart=r.n;
-        sb.cur++;
-        if(sb.cur>sb.max){sb.max=sb.cur;sb.bestStart=sb.curStart}
-      }
-    }
+
   });
 
   // 승자승(Head-to-Head) 맵: h2h.get(aId).get(bId) = a가 b를 상대로 거둔 순승점(승:+1, 패:-1, 무:0)
@@ -682,8 +705,7 @@ function paintLookup(inputId,resId){
     };
   });
 }
-$('lookupSwiss').oninput=()=>{_lookupPickedId=null;paintLookup('lookupSwiss','lookupSwissResults');$('lookupTournament').value=$('lookupSwiss').value;paintLookup('lookupTournament','lookupTournamentResults')};
-$('lookupTournament').oninput=()=>{_lookupPickedId=null;paintLookup('lookupTournament','lookupTournamentResults');$('lookupSwiss').value=$('lookupTournament').value;paintLookup('lookupSwiss','lookupSwissResults')};
+if($('lookupRecords'))$('lookupRecords').oninput=()=>{_lookupPickedId=null;paintLookup('lookupRecords','lookupRecordsResults');if(S.tournament)renderTournament()};
 
 /* 범용 더블 엘리미네이션 엔진 (모든 인원수 지원 + WB 패자 vs LB 승자 동적 합류) */
 function seedOrder(n){
@@ -1163,8 +1185,9 @@ function renderTournament(){
     lane.innerHTML=`<div class="de-lane-hdr"><b>${laneTitles[laneKey]||laneKey}</b><span class="tiny">${rounds.length}개 라운드</span></div>`;
     const board=document.createElement('div');board.className='de-board';
     rounds.forEach((r,rIdx)=>{
-      const col=document.createElement('div');col.className='de-col';
       const isActive=t.activeLane===laneKey&&t.activeRoundIdx===rIdx;
+      const col=document.createElement('div');
+      col.className='de-col';
       const title=document.createElement('div');
       title.className='de-col-title'+(r.highlight||isActive?' highlight':'');
       title.textContent=r.label+(isActive?' · 진행중':'');
@@ -1174,7 +1197,9 @@ function renderTournament(){
 
       const wrap=document.createElement('div');wrap.className='de-col-matches';
       r.m.forEach((m,mIdx)=>{
-        const card=document.createElement('div');card.className='de-card'+(isActive?' current-round':'');
+        const lq=($('lookupRecords')?.value||'').trim().toLocaleLowerCase('ko');
+        const isHit=lq&&[m.a,m.b].some(pid=>pid&&pid!=='BYE'&&playerName(pid).toLocaleLowerCase('ko').includes(lq));
+        const card=document.createElement('div');card.className='de-card'+(isActive?' current-round':'')+(isHit?' search-hit':'');
         [m.a,m.b].forEach((pid,si)=>{
           const slot=document.createElement('div');
           const isBye=pid==='BYE';
@@ -1302,6 +1327,7 @@ $('tShuffle').onclick=()=>{
   const lb=t.lanes.lb||[];
   const targetIdx=lb.findIndex(r=>!r.saved&&r.key!=='lb_final');
   if(targetIdx===-1)return;
+  if(!confirm(`${lb[targetIdx]?.label||'패자조'}부터 미완료 라운드 대진을 다시 섞을까요? (실수 시 '직전 라운드 결과 수정'으로 복구 가능)`))return;
   // 섞기 전 상태를 undoStack에 저장 (실수로 섞었을 때 '직전 라운드 결과 수정'으로 복구 가능)
   pushUndoSnapshot(t);
   // 현재 진행 중인(아직 저장 안 된) 패자조 라운드 및 이후 라운드만 섞기
@@ -1439,8 +1465,8 @@ function rebuildPlayerRecordsFromRounds(){
     });
   });
   S.players.forEach(p=>{
-    const byeCount=S.rounds.filter(r=>r.bye===p.id).length;
-    p.byes=byeCount;
+    const skipCount=S.rounds.filter(r=>(r.skipped||r.bye)===p.id).length;
+    p.byes=skipCount;
     const st=prevStatus.get(p.id);
     if(S.mode==='auto'){
       const wt=Math.max(1,parseInt($('wins')?.value,10)||S.wt||4);
@@ -1541,8 +1567,18 @@ $('export').onclick=()=>{
   const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=u;a.download='daejinpyo-backup.json';a.click();URL.revokeObjectURL(u);
-  $('backupMsg').textContent='JSON 백업 저장 완료';
+  $('backupMsg').textContent='현재 대회 JSON 백업 저장 완료';
 };
+if($('exportLib')){
+  $('exportLib').onclick=()=>{
+    saveActiveEvent(true);
+    const payload={type:'daejinpyo_library_v1',exportedAt:Date.now(),LIB};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download='daejinpyo-library-backup.json';a.click();URL.revokeObjectURL(u);
+    $('backupMsg').textContent=`전체 보관함(${LIB.events.length}개 대회) JSON 백업 저장 완료`;
+  };
+}
 function sanitizeImportedState(x){
   if(!x||typeof x!=='object'||!Array.isArray(x.players))throw new Error('players 배열 없음');
   const players=x.players.map((p,i)=>({
@@ -1575,9 +1611,18 @@ $('import').onchange=async e=>{
   try{
     const file=e.target.files[0];if(!file)return;
     const raw=JSON.parse(await file.text());
-    S=sanitizeImportedState(raw);
-    saveState({immediate:true});
-    $('backupMsg').textContent=`복원 완료 (참가자 ${S.players.length}명, 라운드 ${S.rounds.length}개)`;
+    if(raw&&raw.type==='daejinpyo_library_v1'&&raw.LIB&&Array.isArray(raw.LIB.events)){
+      LIB=raw.LIB;
+      const active=LIB.events.find(ev=>ev.id===LIB.activeId)||LIB.events[0];
+      if(active){LIB.activeId=active.id;S=sanitizeImportedState(active.data||blankEvent())}
+      safeStorageSet(K,JSON.stringify(cloneStateForStorage(S)));
+      persistLibrary(true);refreshEventUI();render();
+      $('backupMsg').textContent=`전체 보관함 복원 완료 (${LIB.events.length}개 대회)`;
+    }else{
+      S=sanitizeImportedState(raw);
+      saveState({immediate:true});
+      $('backupMsg').textContent=`단일 대회 복원 완료 (참가자 ${S.players.length}명, 라운드 ${S.rounds.length}개)`;
+    }
   }catch(err){
     $('backupMsg').textContent='백업 파일 형식이 올바르지 않습니다: '+(err?.message||'JSON 오류');
   }finally{
@@ -1588,7 +1633,7 @@ $('downloadHtml').onclick=()=>{
   const docHtml='<!doctype html>\n'+document.documentElement.outerHTML;
   const blob=new Blob([docHtml],{type:'text/html;charset=utf-8'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download='daejinpyo_swiss_manager_v2-80_de.html';a.click();URL.revokeObjectURL(u);
+  a.href=u;a.download='daejinpyo_swiss_manager_v2-83_de.html';a.click();URL.revokeObjectURL(u);
 };
 $('printBtn').onclick=()=>window.print();
 
