@@ -21,17 +21,17 @@ button:disabled{opacity:.32;cursor:not-allowed}
 h2{font-size:21px;letter-spacing:1.5px;text-align:center;margin:12px 0 3px}
 h3{font-size:15px;letter-spacing:-.2px;margin:0 0 12px}
 .sub{text-align:center;color:var(--muted);font-size:12px;margin-bottom:18px}
-.match{display:grid;grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr);gap:8px;margin:10px 0;align-items:stretch}
-.side{background:linear-gradient(145deg,#1c414a,#19333a);border:1px solid #315b64;border-radius:12px;padding:14px 11px;min-width:0;cursor:pointer;display:flex;flex-direction:column;justify-content:center;min-height:68px;user-select:none}
+.match{display:grid;grid-template-columns:minmax(0,1fr) 68px minmax(0,1fr);gap:6px;margin:6px 0;align-items:stretch}
+.side{background:linear-gradient(145deg,#1c414a,#19333a);border:1px solid #315b64;border-radius:10px;padding:8px 10px;min-width:0;cursor:pointer;display:flex;flex-direction:column;justify-content:center;min-height:46px;user-select:none}
 .side.picked{outline:2px solid var(--mint);background:linear-gradient(145deg,#286b5a,#1d493f);border-color:var(--mint)}
-.side .pickhint{font-size:10px;color:#a8d9ca;margin-top:5px}
+.side .pickhint{font-size:9px;color:#a8d9ca;margin-top:2px;line-height:1.1}
 .side.right{text-align:right}
 .side.right .pickhint{align-self:flex-end}
-.side b{display:block;overflow-wrap:anywhere;font-size:14px;margin-top:2px}
-.side small{color:#b3cbca;font-size:10px}
+.side b{display:block;overflow-wrap:anywhere;font-size:13px;margin-top:1px;line-height:1.2}
+.side small{color:#b3cbca;font-size:10px;line-height:1.1}
 .side.win{outline:2px solid var(--mint);background:linear-gradient(145deg,#24594d,#1d403a)}
 .vs{display:flex;align-items:stretch;justify-content:center}
-.drawbtn{width:100%;min-height:58px;padding:7px 3px;border-radius:12px;background:#493b25;border:1px solid #a8874d;color:#ffe0a1;font-size:12px;font-weight:850}
+.drawbtn{width:100%;min-height:46px;padding:4px 2px;border-radius:10px;background:#493b25;border:1px solid #a8874d;color:#ffe0a1;font-size:11px;font-weight:850}
 .drawbtn.picked{background:#765a28;border-color:#f3c875;box-shadow:0 0 0 2px #f3c87566}
 textarea,input[type=number],input[type=text],input[type=search],select{width:100%;background:#0d171a;border:1px solid #354d53;color:var(--text);padding:11px 12px;border-radius:10px;outline:none}
 textarea{min-height:145px;resize:vertical}
@@ -96,7 +96,7 @@ textarea{min-height:145px;resize:vertical}
 @media print{header,.tabs,.action,#tMatchSelect,.lookup-card{display:none!important}body{background:#fff;color:#111}.card,.de-lane,.de-card{background:#fff;color:#111;border-color:#bbb}}
 </style></head><body>
 <header>
-  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-79</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
+  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-80</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
   <div class="hdr-actions">
     <button id="downloadHtml" type="button" class="primary">HTML 다운로드</button>
     <button id="printBtn" type="button">인쇄 / PDF</button>
@@ -118,8 +118,8 @@ textarea{min-height:145px;resize:vertical}
     <input id="lookupSwiss" type="search" list="participantNames" placeholder="참가자 이름 검색" autocomplete="off">
     <div id="lookupSwissResults" class="lookup-results"><div class="tiny">참가자를 검색하면 라운드별 상대가 표시돼.</div></div>
   </div>
-  <div class="card" id="roundCtl" style="display:none">
-    <div class="row"><select id="roundSel"></select><button id="revise" class="primary">결과 수정</button><button id="del" class="danger">라운드 삭제</button></div>
+  <div class="card" id="roundCtl" style="display:none;padding:10px 12px;margin:8px 0">
+    <div class="row" style="gap:6px"><select id="roundSel" style="padding:7px 10px;font-size:13px"></select><button id="revise" class="primary" style="padding:7px 10px;font-size:12px">결과 수정</button><button id="del" class="danger" style="padding:7px 10px;font-size:12px">라운드 삭제</button></div>
   </div>
   <div id="bracketBody" class="empty">참가자를 등록하고 1라운드를 생성해줘.</div>
   <div id="swissSyncWarn" class="t-sync-warn" style="display:none"></div>
@@ -148,7 +148,20 @@ textarea{min-height:145px;resize:vertical}
 
 <section id="records" class="page">
   <div class="card"><h3>스위스 라운드 순위표</h3><div id="swissRank"></div></div>
-  <div class="card"><h3>전적 현황</h3><div id="standing"></div></div>
+  <div class="card">
+    <h3>전적 현황</h3>
+    <div class="row" style="margin-bottom:8px;gap:6px">
+      <input id="standingSearch" type="search" placeholder="참가자 이름 검색" autocomplete="off" style="flex:2">
+      <select id="standingStatus" style="flex:1;min-width:110px">
+        <option value="all">전체 상태</option>
+        <option value="active">진행 중</option>
+        <option value="qualified">토너먼트 진출</option>
+        <option value="eliminated">탈락</option>
+      </select>
+    </div>
+    <div id="standingCount" class="tiny" style="margin-bottom:6px"></div>
+    <div id="standing"></div>
+  </div>
 </section>
 
 <section id="tournament" class="page">
@@ -1575,15 +1588,36 @@ $('downloadHtml').onclick=()=>{
   const docHtml='<!doctype html>\n'+document.documentElement.outerHTML;
   const blob=new Blob([docHtml],{type:'text/html;charset=utf-8'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download='daejinpyo_swiss_manager_v2-79_de.html';a.click();URL.revokeObjectURL(u);
+  a.href=u;a.download='daejinpyo_swiss_manager_v2-80_de.html';a.click();URL.revokeObjectURL(u);
 };
 $('printBtn').onclick=()=>window.print();
 
 function renderStandingTab(){
   $('stats').innerHTML=`<div class="row"><div>전체 <b>${S.players.length}</b></div><div>진출 <b>${S.players.filter(p=>p.status==='qualified').length}</b></div><div>라운드 <b>${S.rounds.length}</b></div></div>`;
-  $('standing').innerHTML=[...S.players].sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true})).map(p=>`<div class="entry"><div><b>${esc(p.name)}</b><div class="tiny">${p.w}승 ${p.d||0}무 ${p.l}패</div></div><select data-status="${p.id}" style="width:auto;min-width:112px"><option value="qualified" ${p.status==='qualified'?'selected':''}>토너먼트 진출</option><option value="active" ${p.status==='active'?'selected':''}>진행 중</option><option value="eliminated" ${p.status==='eliminated'?'selected':''}>탈락</option></select></div>`).join('');
-  document.querySelectorAll('[data-status]').forEach(el=>el.onchange=()=>{const p=S.players.find(x=>x.id===el.dataset.status);if(p){p.status=el.value;saveState({tab:'players'})}});
+  const q=($('standingSearch')?.value||'').trim().toLocaleLowerCase('ko');
+  const stFilter=$('standingStatus')?.value||'all';
+  const filtered=[...S.players]
+    .filter(p=>{
+      if(stFilter!=='all'&&p.status!==stFilter)return false;
+      if(q&&!p.name.toLocaleLowerCase('ko').includes(q))return false;
+      return true;
+    })
+    .sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
+  if($('standingCount'))$('standingCount').textContent=`표시 중: ${filtered.length}명 / 전체 ${S.players.length}명`;
+  $('standing').innerHTML=filtered.length
+    ? filtered.map(p=>`<div class="entry"><div><b>${esc(p.name)}</b><div class="tiny">${p.w}승 ${p.d||0}무 ${p.l}패</div></div><select data-status="${p.id}" style="width:auto;min-width:112px"><option value="qualified" ${p.status==='qualified'?'selected':''}>토너먼트 진출</option><option value="active" ${p.status==='active'?'selected':''}>진행 중</option><option value="eliminated" ${p.status==='eliminated'?'selected':''}>탈락</option></select></div>`).join('')
+    : '<div class="tiny" style="padding:10px 0;text-align:center">조건에 맞는 참가자가 없습니다.</div>';
+  document.querySelectorAll('[data-status]').forEach(el=>el.onchange=()=>{
+    const p=S.players.find(x=>x.id===el.dataset.status);
+    if(p){
+      p.status=el.value;
+      const activeTab=document.querySelector('.tabs button.on')?.dataset.p||'records';
+      saveState({tab:activeTab});
+    }
+  });
 }
+if($('standingSearch'))$('standingSearch').oninput=()=>renderStandingTab();
+if($('standingStatus'))$('standingStatus').onchange=()=>renderStandingTab();
 function render(targetTab=null){
   const activeTab=targetTab||document.querySelector('.tabs button.on')?.dataset.p||'bracket';
   syncSwissActionBar(activeTab);
