@@ -104,7 +104,7 @@ textarea{min-height:145px;resize:vertical}
 .rule-banner{font-size:11px;color:#b2cccc;background:#112025;border:1px solid #2b4147;border-radius:9px;padding:7px 10px;margin:8px 0;text-align:center}
 </style></head><body>
 <header>
-  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-83</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
+  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-86</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
   <div class="hdr-actions">
     <button id="downloadHtml" type="button" class="primary" title="현재 데이터는 포함되지 않은 빈 앱 HTML 파일 저장">앱 HTML 저장</button>
     <button id="printBtn" type="button">인쇄 / PDF</button>
@@ -156,7 +156,28 @@ textarea{min-height:145px;resize:vertical}
     <input id="lookupRecords" type="search" list="participantNames" placeholder="참가자 이름 검색" autocomplete="off">
     <div id="lookupRecordsResults" class="lookup-results"><div class="tiny">참가자를 검색하면 라운드별 상대가 표시돼.</div></div>
   </div>
-  <div class="card"><h3>스위스 라운드 순위표</h3><div class="rule-banner" style="margin-top:0">순위 기준: 승률(무=0.5승) → 동률 내 승자승 → 부츠홀츠 → 최대연승 → 연승시작R → 이름순</div><div id="swissRank"></div></div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <h3 style="margin:0">스위스 라운드 순위표</h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <select id="cutoffMode" style="width:auto;padding:5px 8px;font-size:12px">
+          <option value="none">컷오프 없음</option>
+          <option value="wins" selected>승수 기준 (N승 이상)</option>
+          <option value="losses">패수 기준 (N패 이하)</option>
+          <option value="both">승·패 동시 (N승↑ & M패↓)</option>
+        </select>
+        <input id="cutoffWins" type="number" min="0" step="1" value="3" title="진출 기준 승수" style="width:62px;padding:5px 7px;font-size:12px;text-align:center">
+        <span id="cutoffWinsLbl" class="tiny">승↑</span>
+        <input id="cutoffLosses" type="number" min="0" step="1" value="1" title="탈락 기준 패수(이하 진출)" style="width:62px;padding:5px 7px;font-size:12px;text-align:center;display:none">
+        <span id="cutoffLossesLbl" class="tiny" style="display:none">패↓</span>
+        <button id="copySummary" type="button" style="padding:6px 10px;font-size:12px">결과 요약 복사</button>
+        <button id="exportCsv" type="button" style="padding:6px 10px;font-size:12px">CSV 저장</button>
+      </div>
+    </div>
+    <div class="rule-banner" style="margin-top:0">순위 기준: 승률(무=0.5승) → 동률 내 승자승 → 부츠홀츠 → 최대연승 → 연승시작R → 이름순</div>
+    <div id="summaryMsg" class="tiny" style="margin-bottom:6px;color:var(--mint2)"></div>
+    <div id="swissRank"></div>
+  </div>
   <div class="card">
     <h3>전적 현황</h3>
     <div class="row" style="margin-bottom:8px;gap:6px">
@@ -249,10 +270,10 @@ textarea{min-height:145px;resize:vertical}
 const $=id=>document.getElementById(id);
 const K='swiss_lvup_style_v3', LIBK='swiss_tournament_library_v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S={players:[],rounds:[],cur:0,started:false,wt:4,lt:3,mode:'manual',tournament:null};
+let S={players:[],rounds:[],cur:0,started:false,wt:4,lt:3,mode:'manual',cutoffMode:'wins',cutoffWins:3,cutoffLosses:1,tournament:null};
 let LIB={events:[],activeId:null};
 const newId=()=>'ev'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const blankEvent=()=>({players:[],rounds:[],cur:0,started:false,wt:4,lt:3,mode:'manual',tournament:null});
+const blankEvent=()=>({players:[],rounds:[],cur:0,started:false,wt:4,lt:3,mode:'manual',cutoffMode:'wins',cutoffWins:3,cutoffLosses:1,tournament:null});
 const act=()=>S.players.filter(p=>p.status==='active');
 const record=p=>p.w+'-'+p.l;
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -390,7 +411,7 @@ function pair(){
     return rematchPenalty*100000000 + sameRec*1000000 + wlDiff*10000 + scoreDiff*100;
   };
   // 인원수가 많을수록 1회 시도 비용이 커지므로 상한을 동적으로 제한하고, 재대결 없는 완벽 매칭 시 즉시 종료
-  const maxAttempts=ppl.length>120?160:(ppl.length>60?400:1200);
+  const maxAttempts=ppl.length>120?300:(ppl.length>60?800:1500);
   const oppSets=new Map(ppl.map(p=>[p.id,new Set(p.opp||[])]));
   const hasMet=(a,b)=>oppSets.get(a.id)?.has(b.id);
   let best=null,bestCost=Infinity;
@@ -646,11 +667,95 @@ function swissStandings(){
   });
   return rows;
 }
+function loadCutoffFromState(){
+  if($('cutoffMode'))$('cutoffMode').value=['none','wins','losses','both'].includes(S.cutoffMode)?S.cutoffMode:'wins';
+  if($('cutoffWins'))$('cutoffWins').value=Number.isFinite(Number(S.cutoffWins))?Math.max(0,parseInt(S.cutoffWins,10)):3;
+  if($('cutoffLosses'))$('cutoffLosses').value=Number.isFinite(Number(S.cutoffLosses))?Math.max(0,parseInt(S.cutoffLosses,10)):1;
+}
+function saveCutoffToState(){
+  S.cutoffMode=$('cutoffMode')?.value||'wins';
+  S.cutoffWins=Math.max(0,parseInt($('cutoffWins')?.value||'0',10)||0);
+  S.cutoffLosses=Math.max(0,parseInt($('cutoffLosses')?.value||'0',10)||0);
+  safeStorageSet(K,JSON.stringify(cloneStateForStorage(S)));
+  saveActiveEvent(false);
+}
+function syncCutoffUI(){
+  const m=$('cutoffMode')?.value||'none';
+  const showW=(m==='wins'||m==='both');
+  const showL=(m==='losses'||m==='both');
+  if($('cutoffWins'))$('cutoffWins').style.display=showW?'':'none';
+  if($('cutoffWinsLbl'))$('cutoffWinsLbl').style.display=showW?'':'none';
+  if($('cutoffLosses'))$('cutoffLosses').style.display=showL?'':'none';
+  if($('cutoffLossesLbl'))$('cutoffLossesLbl').style.display=showL?'':'none';
+}
+function isInCutoff(x){
+  const m=$('cutoffMode')?.value||'none';
+  if(m==='none')return null;
+  const cw=Math.max(0,parseInt($('cutoffWins')?.value||'0',10)||0);
+  const cl=Math.max(0,parseInt($('cutoffLosses')?.value||'0',10)||0);
+  if(m==='wins')return x.w>=cw;
+  if(m==='losses')return x.l<=cl;
+  if(m==='both')return x.w>=cw&&x.l<=cl;
+  return null;
+}
 function renderSwissRank(){
+  syncCutoffUI();
   const arr=swissStandings(),el=$('swissRank');
   if(!arr.length){el.innerHTML='<div class="empty">참가자가 없어.</div>';return}
-  el.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:520px"><thead><tr style="color:#9bb0b2"><th style="padding:7px">순위</th><th style="text-align:left">참가자</th><th>승-무-패</th><th>승률</th><th>부츠홀츠</th><th>최대연승</th><th>연승시작</th></tr></thead><tbody>${arr.map((x,i)=>`<tr style="border-top:1px solid #293d42;text-align:center"><td style="padding:8px;color:var(--mint2);font-weight:800">${i+1}</td><td style="text-align:left;font-weight:700">${esc(x.p.name)}</td><td>${x.w}-${x.d}-${x.l}</td><td>${(x.pct*100).toFixed(1)}%</td><td>${Number.isInteger(x.buchholz)?x.buchholz:x.buchholz.toFixed(1)}</td><td>${x.maxStreak}</td><td>${x.bestStart?x.bestStart+'R':'-'}</td></tr>`).join('')}</tbody></table></div>`;
+  const m=$('cutoffMode')?.value||'none';
+  const flags=arr.map(x=>isInCutoff(x));
+  const passCnt=flags.filter(v=>v===true).length;
+  if($('summaryMsg')&&m!=='none'){
+    const cw=Math.max(0,parseInt($('cutoffWins')?.value||'0',10)||0);
+    const cl=Math.max(0,parseInt($('cutoffLosses')?.value||'0',10)||0);
+    const label=m==='wins'?`${cw}승 이상`:(m==='losses'?`${cl}패 이하`:`${cw}승↑ & ${cl}패↓`);
+    $('summaryMsg').textContent=`컷오프 기준(${label}) 해당 인원: ${passCnt}명 / 전체 ${arr.length}명`;
+  }
+  el.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:520px"><thead><tr style="color:#9bb0b2"><th style="padding:7px">순위</th><th style="text-align:left">참가자</th><th>승-무-패</th><th>승률</th><th>부츠홀츠</th><th>최대연승</th><th>연승시작</th></tr></thead><tbody>${arr.map((x,i)=>{
+    const isInCut=flags[i]===true;
+    const isCutLine=m!=='none'&&isInCut&&i<arr.length-1&&flags[i+1]===false;
+    const trStyle=`border-top:1px solid #293d42;text-align:center${isCutLine?';border-bottom:2px dashed var(--gold)':''}${isInCut?';background:rgba(114,223,194,0.06)':''}`;
+    return `<tr style="${trStyle}"><td style="padding:8px;color:${isInCut?'var(--mint2)':'var(--muted)'};font-weight:800">${i+1}</td><td style="text-align:left;font-weight:700">${esc(x.p.name)}${isInCut?` <span class="tag" style="font-size:9px;padding:1px 5px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">진출권</span>`:''}</td><td>${x.w}-${x.d}-${x.l}</td><td>${(x.pct*100).toFixed(1)}%</td><td>${Number.isInteger(x.buchholz)?x.buchholz:x.buchholz.toFixed(1)}</td><td>${x.maxStreak}</td><td>${x.bestStart?x.bestStart+'R':'-'}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
 }
+if($('cutoffMode'))$('cutoffMode').onchange=()=>{saveCutoffToState();renderSwissRank()};
+if($('cutoffWins'))$('cutoffWins').oninput=()=>{saveCutoffToState();renderSwissRank()};
+if($('cutoffLosses'))$('cutoffLosses').oninput=()=>{saveCutoffToState();renderSwissRank()};
+if($('copySummary'))$('copySummary').onclick=async()=>{
+  const arr=swissStandings();
+  const title=LIB.events.find(e=>e.id===LIB.activeId)?.name||'대회';
+  const lines=[`[${title} 결과 요약]`,''];
+  if(S.tournament?.champion)lines.push(`🏆 우승: ${playerName(S.tournament.champion)}`,'');
+  const cm=$('cutoffMode')?.value||'none';
+  const flags=arr.map(x=>isInCutoff(x));
+  if(cm!=='none'){
+    const cw=Math.max(0,parseInt($('cutoffWins')?.value||'0',10)||0);
+    const cl=Math.max(0,parseInt($('cutoffLosses')?.value||'0',10)||0);
+    const label=cm==='wins'?`${cw}승 이상`:(cm==='losses'?`${cl}패 이하`:`${cw}승↑ & ${cl}패↓`);
+    const passCnt=flags.filter(v=>v===true).length;
+    lines.push(`■ 컷오프 기준: ${label} (진출권 ${passCnt}명 / 전체 ${arr.length}명)`,'');
+  }
+  lines.push('■ 스위스 순위표');
+  arr.forEach((x,i)=>lines.push(`${i+1}. ${x.p.name}${flags[i]===true?' [진출권]':''} (${x.w}승 ${x.d}무 ${x.l}패 / ${(x.pct*100).toFixed(1)}% / 부츠홀츠 ${Number.isInteger(x.buchholz)?x.buchholz:x.buchholz.toFixed(1)})`));
+  const text=lines.join('\n');
+  try{
+    await navigator.clipboard.writeText(text);
+    if($('summaryMsg'))$('summaryMsg').textContent='결과 요약을 클립보드에 복사했습니다.';
+  }catch{
+    prompt('아래 내용을 복사하세요:',text);
+  }
+};
+if($('exportCsv'))$('exportCsv').onclick=()=>{
+  const arr=swissStandings();
+  const header='순위,이름,승,무,패,승률,부츠홀츠,최대연승,연승시작R,휴식횟수,상태';
+  const stLabel=s=>s==='qualified'?'진출':s==='eliminated'?'탈락':'진행중';
+  const rows=arr.map((x,i)=>[i+1,`"${String(x.p.name).replace(/"/g,'""')}"`,x.w,x.d,x.l,(x.pct*100).toFixed(1)+'%',x.buchholz,x.maxStreak,x.bestStart?x.bestStart+'R':'-',x.p.byes||0,stLabel(x.p.status)].join(','));
+  const csv='\uFEFF'+[header,...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download='daejinpyo-standings.csv';a.click();URL.revokeObjectURL(u);
+  if($('summaryMsg'))$('summaryMsg').textContent='CSV 파일을 저장했습니다.';
+};
 
 let _lookupPickedId=null;
 function lookupMatches(q,pickedId=null){
@@ -662,6 +767,10 @@ function lookupMatches(q,pickedId=null){
   let p=candidates.find(x=>x.id===pickedId)||candidates.find(x=>x.name.toLocaleLowerCase('ko')===query)||candidates[0];
   const items=[];
   S.rounds.forEach(r=>{
+    if((r.skipped||r.bye)===p.id){
+      items.push({round:`스위스 ${r.n}R`,opp:'휴식 (미배정)',st:'',label:'전적 변동 없음'});
+      return;
+    }
     const m=r.m.find(x=>x.a===p.id||x.b===p.id);
     if(!m)return;
     const opp=S.players.find(x=>x.id===(m.a===p.id?m.b:m.a));
@@ -700,12 +809,20 @@ function paintLookup(inputId,resId){
   box.querySelectorAll('[data-pick-id]').forEach(btn=>{
     btn.onclick=()=>{
       _lookupPickedId=btn.dataset.pickId;
-      paintLookup('lookupSwiss','lookupSwissResults');
-      paintLookup('lookupTournament','lookupTournamentResults');
+      paintLookup('lookupRecords','lookupRecordsResults');
+      if(document.querySelector('.tabs button.on')?.dataset.p==='tournament'&&S.tournament)renderTournament();
     };
   });
 }
-if($('lookupRecords'))$('lookupRecords').oninput=()=>{_lookupPickedId=null;paintLookup('lookupRecords','lookupRecordsResults');if(S.tournament)renderTournament()};
+let _lookupTimer=null;
+if($('lookupRecords'))$('lookupRecords').oninput=()=>{
+  _lookupPickedId=null;
+  clearTimeout(_lookupTimer);
+  _lookupTimer=setTimeout(()=>{
+    paintLookup('lookupRecords','lookupRecordsResults');
+    if(document.querySelector('.tabs button.on')?.dataset.p==='tournament'&&S.tournament)renderTournament();
+  },120);
+};
 
 /* 범용 더블 엘리미네이션 엔진 (모든 인원수 지원 + WB 패자 vs LB 승자 동적 합류) */
 function seedOrder(n){
@@ -1374,7 +1491,10 @@ $('tJumpOpen').onclick=()=>{
 };
 $('tRevise').onclick=()=>{
   const t=S.tournament;if(!t?.undoStack?.length)return;
-  S.tournament=t.undoStack.pop();
+  const stale=t.swissModifiedAfterGen;
+  const restored=t.undoStack.pop();
+  if(stale&&restored&&!restored.swissModifiedAfterGen)restored.swissModifiedAfterGen=stale;
+  S.tournament=restored;
   saveState();
 };
 $('resetTournament').onclick=()=>{
@@ -1604,6 +1724,9 @@ function sanitizeImportedState(x){
     wt:Math.max(1,parseInt(x.wt,10)||4),
     lt:Math.max(1,parseInt(x.lt,10)||3),
     mode:x.mode==='auto'?'auto':'manual',
+    cutoffMode:['none','wins','losses','both'].includes(x.cutoffMode)?x.cutoffMode:'wins',
+    cutoffWins:Number.isFinite(Number(x.cutoffWins))?Math.max(0,parseInt(x.cutoffWins,10)):3,
+    cutoffLosses:Number.isFinite(Number(x.cutoffLosses))?Math.max(0,parseInt(x.cutoffLosses,10)):1,
     tournament
   };
 }
@@ -1633,7 +1756,7 @@ $('downloadHtml').onclick=()=>{
   const docHtml='<!doctype html>\n'+document.documentElement.outerHTML;
   const blob=new Blob([docHtml],{type:'text/html;charset=utf-8'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download='daejinpyo_swiss_manager_v2-83_de.html';a.click();URL.revokeObjectURL(u);
+  a.href=u;a.download='daejinpyo_swiss_manager_v2-86_de.html';a.click();URL.revokeObjectURL(u);
 };
 $('printBtn').onclick=()=>window.print();
 
@@ -1650,7 +1773,7 @@ function renderStandingTab(){
     .sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
   if($('standingCount'))$('standingCount').textContent=`표시 중: ${filtered.length}명 / 전체 ${S.players.length}명`;
   $('standing').innerHTML=filtered.length
-    ? filtered.map(p=>`<div class="entry"><div><b>${esc(p.name)}</b><div class="tiny">${p.w}승 ${p.d||0}무 ${p.l}패</div></div><select data-status="${p.id}" style="width:auto;min-width:112px"><option value="qualified" ${p.status==='qualified'?'selected':''}>토너먼트 진출</option><option value="active" ${p.status==='active'?'selected':''}>진행 중</option><option value="eliminated" ${p.status==='eliminated'?'selected':''}>탈락</option></select></div>`).join('')
+    ? filtered.map(p=>`<div class="entry"><div><b>${esc(p.name)}</b><div class="tiny">${p.w}승 ${p.d||0}무 ${p.l}패${p.byes?` · 휴식 ${p.byes}회`:''}</div></div><select data-status="${p.id}" style="width:auto;min-width:112px"><option value="qualified" ${p.status==='qualified'?'selected':''}>토너먼트 진출</option><option value="active" ${p.status==='active'?'selected':''}>진행 중</option><option value="eliminated" ${p.status==='eliminated'?'selected':''}>탈락</option></select></div>`).join('')
     : '<div class="tiny" style="padding:10px 0;text-align:center">조건에 맞는 참가자가 없습니다.</div>';
   document.querySelectorAll('[data-status]').forEach(el=>el.onchange=()=>{
     const p=S.players.find(x=>x.id===el.dataset.status);
@@ -1671,7 +1794,7 @@ function render(targetTab=null){
   syncStaleWarnings();
   if(activeTab==='bracket')renderBracket();
   else if(activeTab==='tournament')renderTournament();
-  else if(activeTab==='records'){renderSwissRank();renderStandingTab()}
+  else if(activeTab==='records'){loadCutoffFromState();renderSwissRank();renderStandingTab()}
   else if(activeTab==='players'){renderStandingTab()}
   else if(activeTab==='backup'){refreshEventUI()}
 }
