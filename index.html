@@ -104,7 +104,7 @@ textarea{min-height:145px;resize:vertical}
 .rule-banner{font-size:11px;color:#b2cccc;background:#112025;border:1px solid #2b4147;border-radius:9px;padding:7px 10px;margin:8px 0;text-align:center}
 </style></head><body>
 <header>
-  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-86</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
+  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-89</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
   <div class="hdr-actions">
     <button id="downloadHtml" type="button" class="primary" title="현재 데이터는 포함되지 않은 빈 앱 HTML 파일 저장">앱 HTML 저장</button>
     <button id="printBtn" type="button">인쇄 / PDF</button>
@@ -171,6 +171,7 @@ textarea{min-height:145px;resize:vertical}
         <input id="cutoffLosses" type="number" min="0" step="1" value="1" title="탈락 기준 패수(이하 진출)" style="width:62px;padding:5px 7px;font-size:12px;text-align:center;display:none">
         <span id="cutoffLossesLbl" class="tiny" style="display:none">패↓</span>
         <button id="copySummary" type="button" style="padding:6px 10px;font-size:12px">결과 요약 복사</button>
+        <button id="applyCutoffQualified" type="button" style="padding:6px 10px;font-size:12px">컷오프 진출 반영</button>
         <button id="exportCsv" type="button" style="padding:6px 10px;font-size:12px">CSV 저장</button>
       </div>
     </div>
@@ -201,6 +202,7 @@ textarea{min-height:145px;resize:vertical}
     <p class="tiny">상위 시드 부전승(BYE) 자동 배정 · WB 패자 vs LB 승자 동적 합류 · 전체/레인 필터 및 확대/축소 지원</p>
     <div class="row">
       <select id="tMode"><option value="double">더블 엘리미네이션</option><option value="single">싱글 엘리미네이션</option></select>
+      <select id="tSeedSource" title="시드 대상 선택"><option value="auto">시드: 진출자 우선(없으면 전체)</option><option value="qualified">시드: 수동 진출자만</option><option value="cutoff">시드: 컷오프 기준</option><option value="all">시드: 전체 순위</option></select>
       <select id="tSize"><option value="auto">진출자 전원</option><option value="8">8강</option><option value="16">16강</option><option value="24">24강</option><option value="32">32강</option></select>
       <button id="makeTournament" class="primary">토너먼트 생성</button>
     </div>
@@ -213,6 +215,7 @@ textarea{min-height:145px;resize:vertical}
         <button type="button" class="t-filter" data-lane="wb">승자조 (WB)</button>
         <button type="button" class="t-filter" data-lane="lb">패자조 (LB)</button>
         <button type="button" class="t-filter" data-lane="gf">그랜드 파이널</button>
+        <button type="button" class="t-filter" data-lane="open">미완료만</button>
       </div>
       <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex:1;flex-wrap:wrap">
         <button type="button" id="zoomOut">-</button>
@@ -249,7 +252,7 @@ textarea{min-height:145px;resize:vertical}
     <h3>파일 백업 / 복원</h3>
     <div class="row">
       <button id="export" class="primary">현재 대회 JSON 백업</button>
-      <button id="exportLib">전체 보관함(LIB) 백업</button>
+      
       <label style="text-align:center;padding:10px;border:1px solid #435557;border-radius:9px;cursor:pointer">JSON 불러오기<input id="import" type="file" accept="application/json" hidden></label>
     </div>
     <p class="tiny" style="margin-top:6px">불러오기는 단일 대회 백업과 전체 보관함(LIB) 백업을 자동으로 구분해 복원합니다.</p>
@@ -355,16 +358,6 @@ function saveActiveEvent(immediate=false){
 }
 function saveState(opts={}){
   const immediate=!!opts.immediate;
-  const serialized=JSON.stringify(cloneStateForStorage(S));
-  const ok=safeStorageSet(K,serialized);
-  if(!ok){
-    // 용량 초과 시 undoStack/셔플 메시지 등 비필수 필드 제거 후 재시도
-    try{
-      const slim=cloneStateForStorage(S);
-      if(slim.tournament){delete slim.tournament.lastShuffleMsg;delete slim.tournament.swissModifiedAfterGen}
-      safeStorageSet(K,JSON.stringify(slim));
-    }catch{}
-  }
   saveActiveEvent(immediate);
   render(opts.tab||null);
 }
@@ -744,6 +737,19 @@ if($('copySummary'))$('copySummary').onclick=async()=>{
   }catch{
     prompt('아래 내용을 복사하세요:',text);
   }
+};
+
+if($('applyCutoffQualified'))$('applyCutoffQualified').onclick=()=>{
+  const cm=$('cutoffMode')?.value||'none';
+  if(cm==='none'){alert('컷오프 기준을 먼저 선택하세요.');return}
+  const rows=swissStandings();
+  const passIds=new Set(rows.filter(x=>isInCutoff(x)===true).map(x=>x.p.id));
+  S.players.forEach(p=>{
+    if(passIds.has(p.id))p.status='qualified';
+    else if(p.status==='qualified')p.status='active';
+  });
+  saveState({tab:'records'});
+  if($('summaryMsg'))$('summaryMsg').textContent=`컷오프 기준 ${passIds.size}명을 진출(qualified)로 반영했습니다.`;
 };
 if($('exportCsv'))$('exportCsv').onclick=()=>{
   const arr=swissStandings();
@@ -1159,29 +1165,45 @@ function propagateDoubleElim(t){
       }
       if(shufPrev.length%2===1)byeAdvance=[shufPrev[shufPrev.length-1]];
     }
+    cur.m.forEach(m=>{
+      if(m.w&&m.w!==m.a&&m.w!==m.b)m.w=null;
+    });
+    if(cur.saved&&cur.m.some(m=>!m.a||!m.b))cur.saved=false;
     prevLbWinners=[...cur.m.map(m=>m.w||null).filter(Boolean),...byeAdvance];
   }
 
-  // 3. LB 파이널 (LB 마지막 라운드 승자 vs WB 파이널 패자)
-  const lbFinal=lb.find(r=>r.key==='lb_final');
+  // 3. LB 파이널 (전단계 LB 완료 승자 vs WB 파이널 패자 — 둘 다 확정되기 전엔 미생성/비움)
+  const lbFinalIdx=lb.findIndex(r=>r.key==='lb_final');
+  const lbFinal=lbFinalIdx>=0?lb[lbFinalIdx]:null;
   const wbFinal=wb[wb.length-1];
   if(lbFinal){
-    const lastLbWinner=prevLbWinners.find(Boolean)||prevLbWinners[0]||null;
-    lbFinal.m[0].a=lastLbWinner||null;
-    if(wbFinal&&wbFinal.m[0]?.w){
-      const wf=wbFinal.m[0];
-      const wfLoser=wf.w===wf.a?wf.b:wf.a;
-      lbFinal.m[0].b=wfLoser||null;
+    const prevLbRounds=lb.slice(0,lbFinalIdx);
+    const lbReady=prevLbRounds.length>0&&prevLbRounds.every(r=>r.saved)&&prevLbWinners.length===1&&!!prevLbWinners[0];
+    const wf=wbFinal?.m?.[0];
+    const wfLoser=(wf&&wf.w)?(wf.w===wf.a?wf.b:wf.a):null;
+    lbFinal.m[0].a=lbReady?prevLbWinners[0]:null;
+    lbFinal.m[0].b=wfLoser||null;
+    if(!lbFinal.m[0].a||!lbFinal.m[0].b){
+      lbFinal.m[0].w=null;
+      lbFinal.saved=false;
+    }
+    if(wf&&wf.w){
       if(gf[0]?.m[0])gf[0].m[0].a=wf.w;
     }else{
-      lbFinal.m[0].b=null;
       if(gf[0]?.m[0])gf[0].m[0].a=null;
     }
   }
 
   // 4. 그랜드 파이널
   if(lbFinal&&gf[0]?.m[0]){
-    gf[0].m[0].b=lbFinal.m[0]?.w||null;
+    const gm=gf[0].m[0];
+    gm.b=lbFinal.m[0]?.w||null;
+    if(gm.w&&gm.w!==gm.a&&gm.w!==gm.b)gm.w=null;
+    if(!gm.a||!gm.b){
+      gm.w=null;gf[0].saved=false;
+      if(gf[1]?.m[0]){gf[1].m[0].a=null;gf[1].m[0].b=null;gf[1].m[0].w=null;gf[1].saved=false}
+      t.champion=null;
+    }
   }
 }
 
@@ -1297,11 +1319,15 @@ function renderTournament(){
   $body.querySelectorAll('.de-lane[data-lane-key]').forEach(el=>{prevLaneScroll[el.dataset.laneKey]=el.scrollLeft});
   $body.innerHTML='';
   Object.entries(t.lanes).forEach(([laneKey,rounds])=>{
-    if(activeFilter!=='all'&&activeFilter!==laneKey)return;
+    if(activeFilter!=='all'&&activeFilter!=='open'&&activeFilter!==laneKey)return;
+    const visibleRounds=activeFilter==='open'
+      ? rounds.map((r,rIdx)=>({r,rIdx})).filter(({r})=>!r.saved&&Array.isArray(r.m)&&r.m.some(m=>m.a&&m.b&&m.a!=='BYE'&&m.b!=='BYE'&&!m.w))
+      : rounds.map((r,rIdx)=>({r,rIdx}));
+    if(!visibleRounds.length)return;
     const lane=document.createElement('div');lane.className='de-lane';lane.dataset.laneKey=laneKey;
-    lane.innerHTML=`<div class="de-lane-hdr"><b>${laneTitles[laneKey]||laneKey}</b><span class="tiny">${rounds.length}개 라운드</span></div>`;
+    lane.innerHTML=`<div class="de-lane-hdr"><b>${laneTitles[laneKey]||laneKey}</b><span class="tiny">${visibleRounds.length}개 라운드</span></div>`;
     const board=document.createElement('div');board.className='de-board';
-    rounds.forEach((r,rIdx)=>{
+    visibleRounds.forEach(({r,rIdx})=>{
       const isActive=t.activeLane===laneKey&&t.activeRoundIdx===rIdx;
       const col=document.createElement('div');
       col.className='de-col';
@@ -1384,6 +1410,11 @@ function renderTournament(){
     else $('tNext').title='아직 대진이 확정되지 않은 라운드입니다.';
   }
   requestAnimationFrame(()=>{
+    const firstHit=$body.querySelector('.de-card.search-hit');
+    if(firstHit&&($('lookupRecords')?.value||'').trim()){
+      firstHit.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});
+      return;
+    }
     $body.querySelectorAll('.de-lane[data-lane-key]').forEach(el=>{
       if(prevLaneScroll[el.dataset.laneKey])el.scrollLeft=prevLaneScroll[el.dataset.laneKey];
     });
@@ -1402,12 +1433,33 @@ function createTournamentFromEntrants(entrants,mode){
 
 $('makeTournament').onclick=()=>{
   const mode=$('tMode').value;
-  const ranked=swissStandings().map(x=>x.p);
-  let entrants=ranked.filter(p=>p.status==='qualified');
-  if(!entrants.length)entrants=[...ranked];
+  const seedSrc=$('tSeedSource')?.value||'auto';
+  const rankedRows=swissStandings();
+  const ranked=rankedRows.map(x=>x.p);
+  let entrants=[];
+  let srcLabel='전체 순위';
+  if(seedSrc==='qualified'){
+    entrants=ranked.filter(p=>p.status==='qualified');
+    srcLabel='수동 진출자';
+    if(!entrants.length){alert('수동으로 지정된 진출자(qualified)가 없습니다. 전적표에서 상태를 지정하거나 시드 옵션을 변경하세요.');return}
+  }else if(seedSrc==='cutoff'){
+    const cm=$('cutoffMode')?.value||'none';
+    if(cm==='none'){alert('전적표 탭에서 컷오프 기준을 먼저 설정하세요.');return}
+    entrants=rankedRows.filter(x=>isInCutoff(x)===true).map(x=>x.p);
+    srcLabel='컷오프 기준';
+    if(!entrants.length){alert('현재 컷오프 기준에 해당하는 참가자가 없습니다.');return}
+  }else if(seedSrc==='all'){
+    entrants=[...ranked];
+    srcLabel='전체 순위';
+  }else{
+    entrants=ranked.filter(p=>p.status==='qualified');
+    srcLabel=entrants.length?'수동 진출자':'전체 순위';
+    if(!entrants.length)entrants=[...ranked];
+  }
   const size=$('tSize').value;
   if(size!=='auto'){const n=+size;if(entrants.length>n)entrants=entrants.slice(0,n)}
   if(entrants.length<2){alert('토너먼트를 만들려면 참가자가 2명 이상 필요해.');return}
+  if(S.tournament&&!confirm(`기존 토너먼트가 있습니다. [${srcLabel}] ${entrants.length}명 기준으로 새로 생성해 덮어쓸까요?`))return;
   createTournamentFromEntrants(entrants,mode);
 };
 $('tNext').onclick=()=>{
@@ -1684,10 +1736,15 @@ $('deleteEvent').onclick=()=>{
   $('eventMsg').textContent=`"${e.name}" 대회를 삭제했습니다.`;
 };
 $('export').onclick=()=>{
-  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const title=(LIB.events.find(e=>e.id===LIB.activeId)?.name||'대회').replace(/[\\/:*?"<>|]+/g,'_').trim()||'대회';
+  const rCnt=S.rounds.length;
+  const now=new Date();
+  const stamp=`${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+  const fname=`${title}_R${rCnt}_${stamp}.json`;
+  const blob=new Blob([JSON.stringify({type:'daejinpyo_event_v1',exportedAt:Date.now(),eventName:title,data:cloneStateForStorage(S)},null,2)],{type:'application/json'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download='daejinpyo-backup.json';a.click();URL.revokeObjectURL(u);
-  $('backupMsg').textContent='현재 대회 JSON 백업 저장 완료';
+  a.href=u;a.download=fname;a.click();URL.revokeObjectURL(u);
+  $('backupMsg').textContent=`JSON 백업 저장 완료 (${fname})`;
 };
 if($('exportLib')){
   $('exportLib').onclick=()=>{
@@ -1699,7 +1756,8 @@ if($('exportLib')){
     $('backupMsg').textContent=`전체 보관함(${LIB.events.length}개 대회) JSON 백업 저장 완료`;
   };
 }
-function sanitizeImportedState(x){
+function sanitizeImportedState(raw){
+  const x=(raw&&raw.type==='daejinpyo_event_v1'&&raw.data)?raw.data:raw;
   if(!x||typeof x!=='object'||!Array.isArray(x.players))throw new Error('players 배열 없음');
   const players=x.players.map((p,i)=>({
     id:String(p.id||'p'+i),
@@ -1735,6 +1793,9 @@ $('import').onchange=async e=>{
     const file=e.target.files[0];if(!file)return;
     const raw=JSON.parse(await file.text());
     if(raw&&raw.type==='daejinpyo_library_v1'&&raw.LIB&&Array.isArray(raw.LIB.events)){
+      const expTime=raw.exportedAt?new Date(raw.exportedAt).toLocaleString('ko-KR'):'알 수 없음';
+      const ok=confirm(`전체 보관함(${raw.LIB.events.length}개 대회)을 불러옵니다.\n백업 시각: ${expTime}\n현재 보관함(${LIB.events.length}개 대회)을 덮어쓸까요?`);
+      if(!ok){$('backupMsg').textContent='보관함 불러오기를 취소했습니다.';return}
       LIB=raw.LIB;
       const active=LIB.events.find(ev=>ev.id===LIB.activeId)||LIB.events[0];
       if(active){LIB.activeId=active.id;S=sanitizeImportedState(active.data||blankEvent())}
@@ -1742,7 +1803,11 @@ $('import').onchange=async e=>{
       persistLibrary(true);refreshEventUI();render();
       $('backupMsg').textContent=`전체 보관함 복원 완료 (${LIB.events.length}개 대회)`;
     }else{
-      S=sanitizeImportedState(raw);
+      const nextState=sanitizeImportedState(raw);
+      const curEvent=LIB.events.find(ev=>ev.id===LIB.activeId);
+      const ok=confirm(`단일 대회를 불러와 현재 대회("${curEvent?.name||'기본 대회'}")를 덮어쓸까요?\n- 파일 데이터: 참가자 ${nextState.players.length}명, 스위스 ${nextState.rounds.length}R${nextState.tournament?', 토너먼트 있음':''}\n- 현재 데이터: 참가자 ${S.players.length}명, 스위스 ${S.rounds.length}R${S.tournament?', 토너먼트 있음':''}`);
+      if(!ok){$('backupMsg').textContent='단일 대회 불러오기를 취소했습니다.';return}
+      S=nextState;
       saveState({immediate:true});
       $('backupMsg').textContent=`단일 대회 복원 완료 (참가자 ${S.players.length}명, 라운드 ${S.rounds.length}개)`;
     }
@@ -1756,7 +1821,7 @@ $('downloadHtml').onclick=()=>{
   const docHtml='<!doctype html>\n'+document.documentElement.outerHTML;
   const blob=new Blob([docHtml],{type:'text/html;charset=utf-8'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download='daejinpyo_swiss_manager_v2-86_de.html';a.click();URL.revokeObjectURL(u);
+  a.href=u;a.download='daejinpyo_swiss_manager_v2-89_de.html';a.click();URL.revokeObjectURL(u);
 };
 $('printBtn').onclick=()=>window.print();
 
