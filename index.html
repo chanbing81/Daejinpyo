@@ -104,7 +104,7 @@ textarea{min-height:145px;resize:vertical}
 .rule-banner{font-size:11px;color:#b2cccc;background:#112025;border:1px solid #2b4147;border-radius:9px;padding:7px 10px;margin:8px 0;text-align:center}
 </style></head><body>
 <header>
-  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-89</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
+  <div class="brand">대진표 <span style="font-size:11px;color:#8fa9a8;font-weight:600;margin-left:7px">SWISS + UNIVERSAL DE v2-91</span><span id="activeEventBadge" class="tag" style="margin-left:8px;font-size:10px;padding:2px 8px;color:#c9f7e8;border-color:#4b9a82;background:#16312b">기본 대회</span><span id="storageStateBadge" class="tag" style="margin-left:6px;font-size:10px;padding:2px 8px;color:#cfe7e2;border-color:#385861;background:#122328">로컬 저장 대기</span></div>
   <div class="hdr-actions">
     <button id="downloadHtml" type="button" class="primary" title="현재 데이터는 포함되지 않은 빈 앱 HTML 파일 저장">앱 HTML 저장</button>
     <button id="printBtn" type="button">인쇄 / PDF</button>
@@ -232,7 +232,6 @@ textarea{min-height:145px;resize:vertical}
   <div class="row" style="margin-top:10px">
     <button id="tJumpOpen" disabled>▸ 미완료 라운드로 이동</button>
     <button id="tShuffle" disabled>⤨ 패자조 대진 섞기</button>
-    <button id="tNext" class="primary" disabled>토너먼트 결과 저장 / 다음 라운드</button>
     <button id="tRevise" disabled>직전 라운드 결과 수정</button>
     <button id="resetTournament" class="danger" disabled>토너먼트 초기화</button>
   </div>
@@ -301,6 +300,44 @@ function pushUndoSnapshot(t){
   t.undoStack=t.undoStack||[];
   t.undoStack.push(snap);
   if(t.undoStack.length>UNDO_LIMIT)t.undoStack.splice(0,t.undoStack.length-UNDO_LIMIT);
+}
+function captureRoundBaseline(t){
+  if(!t)return;
+  const snap=cloneTournamentWithoutUndo(t);
+  if(!snap)return;
+  t._roundBaseline=snap;
+}
+function captureTournamentSeedSnapshot(t){
+  if(!t)return;
+  const rows=swissStandings();
+  const map={};
+  rows.forEach((x,i)=>{
+    map[x.p.id]={name:x.p.name,rank:i+1,w:x.w,d:x.d||0,l:x.l,status:x.p.status};
+  });
+  t.seedSnapshot=map;
+  t.swissModifiedAfterGen='';
+  t.swissModifiedDetails=[];
+}
+function computeSwissSeedDiff(t){
+  if(!t?.seedSnapshot)return [];
+  const rows=swissStandings();
+  const curMap=new Map(rows.map((x,i)=>[x.p.id,{name:x.p.name,rank:i+1,w:x.w,d:x.d||0,l:x.l,status:x.p.status}]));
+  const diffs=[];
+  Object.entries(t.seedSnapshot).forEach(([id,prev])=>{
+    const cur=curMap.get(id);
+    if(!cur){diffs.push(`${prev.name} (제외됨)`);return}
+    const recChanged=prev.w!==cur.w||prev.d!==cur.d||prev.l!==cur.l;
+    const rankChanged=Math.abs(prev.rank-cur.rank)>=2;
+    const statusChanged=prev.status!==cur.status;
+    if(recChanged||rankChanged||statusChanged){
+      const parts=[];
+      if(recChanged)parts.push(`${prev.w}-${prev.d}-${prev.l}→${cur.w}-${cur.d}-${cur.l}`);
+      if(prev.rank!==cur.rank)parts.push(`${prev.rank}위→${cur.rank}위`);
+      if(statusChanged)parts.push(`상태변경`);
+      diffs.push(`${cur.name} (${parts.join(', ')})`);
+    }
+  });
+  return diffs.slice(0,8);
 }
 const _MEM_STORE=new Map();
 let _storageBlocked=false;
@@ -825,6 +862,7 @@ if($('lookupRecords'))$('lookupRecords').oninput=()=>{
   _lookupPickedId=null;
   clearTimeout(_lookupTimer);
   _lookupTimer=setTimeout(()=>{
+    window._deTriggerSearchScroll=true;
     paintLookup('lookupRecords','lookupRecordsResults');
     if(document.querySelector('.tabs button.on')?.dataset.p==='tournament'&&S.tournament)renderTournament();
   },120);
@@ -1293,7 +1331,7 @@ function renderTournament(){
   const t=S.tournament,$body=$('tBody'),$sel=$('tMatchSelect');
   if(!t){
     $body.className='empty';$body.textContent='토너먼트 생성 버튼을 눌러 대진표를 만들어보세요.';
-    $sel.innerHTML='';$('tJumpOpen').disabled=$('tShuffle').disabled=$('tNext').disabled=$('tRevise').disabled=$('resetTournament').disabled=true;
+    $sel.innerHTML='';$('tJumpOpen').disabled=$('tShuffle').disabled=$('tRevise').disabled=$('resetTournament').disabled=true;
     $('tInfo').textContent='진출자 '+S.players.filter(p=>p.status==='qualified').length+'명';
     return;
   }
@@ -1352,17 +1390,19 @@ function renderTournament(){
           slot.className='de-slot'+(isWin?' win':'')+(isLose?' lose':'')+(isBye?' bye':'')+(!isBye&&pid&&!r.saved?' clickable':'');
           slot.title=fullName+(r.label?' · '+r.label:'')+(isWin?' (다시 누르면 취소)':'');
           slot.innerHTML=`<span>${esc(fullName)}</span>${isWin?'<span class="de-tag">WIN</span>':''}`;
-          if(!isBye&&pid&&!r.saved){
+          if(!isBye&&pid&&(!r.saved||(laneKey==='gf'&&r.key==='gf_reset'))){
             slot.onclick=()=>{
+              if(!t._roundBaseline&&!r.saved)captureRoundBaseline(t);
               t.activeLane=laneKey;t.activeRoundIdx=rIdx;
               // 이미 승자로 선택된 슬롯을 다시 탭하면 선택 취소(토글) — 안드로이드 터치 오조작 방지
               if(m.w===pid){
                 m.w=null;
                 if(laneKey==='gf'&&r.key==='gf_main'){
                   const resetR=t.lanes.gf[1];
-                  if(resetR&&resetR.m[0]){resetR.m[0].a=null;resetR.m[0].b=null;resetR.m[0].w=null}
+                  if(resetR&&resetR.m[0]){resetR.m[0].a=null;resetR.m[0].b=null;resetR.m[0].w=null;resetR.saved=false}
                   t.champion=null;
                 }else if(laneKey==='gf'&&r.key==='gf_reset'){
+                  r.saved=false;
                   t.champion=null;
                 }
               }else{
@@ -1371,18 +1411,56 @@ function renderTournament(){
                   const wfLoser=m.a===pid?m.b:m.a;
                   if(pid===m.b&&t.resetAllowed){
                     const resetR=t.lanes.gf[1];
-                    if(resetR&&resetR.m[0]){resetR.m[0].a=wfLoser;resetR.m[0].b=pid;resetR.m[0].w=null}
+                    if(resetR&&resetR.m[0]){resetR.m[0].a=wfLoser;resetR.m[0].b=pid;resetR.m[0].w=null;resetR.saved=false}
                     t.champion=null;
                   }else{
                     const resetR=t.lanes.gf[1];
-                    if(resetR&&resetR.m[0]){resetR.m[0].a=null;resetR.m[0].b=null;resetR.m[0].w=null}
+                    if(resetR&&resetR.m[0]){resetR.m[0].a=null;resetR.m[0].b=null;resetR.m[0].w=null;resetR.saved=false}
                     t.champion=pid;
                   }
                 }else if(laneKey==='gf'&&r.key==='gf_reset'){
                   t.champion=pid;
                 }
               }
-              propagateDoubleElim(t);saveState();
+              // 해당 라운드의 모든 진행 가능 경기가 선택되었으면 자동 저장 및 다음 라운드 이동
+              const playable=(r.m||[]).filter(x=>x.a&&x.b&&x.a!=='BYE'&&x.b!=='BYE');
+              const allDone=playable.length>0&&playable.every(x=>!!x.w);
+              if(allDone&&!r.saved&&!(laneKey==='gf'&&r.key==='gf_main'&&!t.champion)){
+                const snapToPush=t._roundBaseline||cloneTournamentWithoutUndo(t);
+                if(snapToPush){
+                  t.undoStack=t.undoStack||[];
+                  t.undoStack.push(snapToPush);
+                  if(t.undoStack.length>UNDO_LIMIT)t.undoStack.splice(0,t.undoStack.length-UNDO_LIMIT);
+                }
+                t._roundBaseline=null;
+                r.saved=true;
+                propagateDoubleElim(t);
+                const wb=t.lanes.wb||[], lb=t.lanes.lb||[], gf=t.lanes.gf||[];
+                const seq=[];
+                const maxLen=Math.max(wb.length,lb.length);
+                for(let i=0;i<maxLen;i++){
+                  if(i<wb.length)seq.push(['wb',i]);
+                  if(i<lb.length)seq.push(['lb',i]);
+                }
+                gf.forEach((_,i)=>seq.push(['gf',i]));
+                const curPos=seq.findIndex(([lk,idx])=>lk===t.activeLane&&idx===t.activeRoundIdx);
+                let found=false;
+                for(let k=curPos+1;k<seq.length;k++){
+                  const [lk,idx]=seq[k];
+                  const nr=t.lanes[lk]?.[idx];
+                  if(nr&&!nr.saved&&Array.isArray(nr.m)&&nr.m.some(x=>x.a&&x.b&&x.a!=='BYE'&&x.b!=='BYE')){t.activeLane=lk;t.activeRoundIdx=idx;found=true;break}
+                }
+                if(!found){
+                  for(const [lk,idx] of seq){
+                    const nr=t.lanes[lk]?.[idx];
+                    if(nr&&!nr.saved&&Array.isArray(nr.m)&&nr.m.some(x=>x.a&&x.b&&x.a!=='BYE'&&x.b!=='BYE')){t.activeLane=lk;t.activeRoundIdx=idx;break}
+                  }
+                }
+                window._deAutoScrollActive=true;
+              }else{
+                propagateDoubleElim(t);
+              }
+              saveState();
             };
           }
           card.append(slot);
@@ -1396,22 +1474,19 @@ function renderTournament(){
     drawBoardConnectors(board);
   });
 
-  const cr=getActiveRoundObj(t);
   $sel.innerHTML='';
-  const hasPlayable=Array.isArray(cr?.m)&&cr.m.some(m=>m.a&&m.b&&m.a!=='BYE'&&m.b!=='BYE');
-  const unpickedCount=Array.isArray(cr?.m)?cr.m.filter(m=>m.a&&m.b&&m.a!=='BYE'&&m.b!=='BYE'&&!m.w).length:0;
-  if(cr&&hasPlayable&&!cr.saved&&!t.champion){
-    $('tNext').disabled=false;
-    $('tNext').title=unpickedCount?`미입력 경기 ${unpickedCount}건 있음 (클릭 시 확인)`:'현재 라운드 결과 저장';
-  }else{
-    $('tNext').disabled=true;
-    if(t.champion)$('tNext').title='우승자가 확정되어 더 이상 저장할 라운드가 없습니다.';
-    else if(cr?.saved)$('tNext').title=`${cr.label}은 이미 저장되었습니다. 다른 미완료 라운드 제목을 눌러 선택하세요.`;
-    else $('tNext').title='아직 대진이 확정되지 않은 라운드입니다.';
-  }
   requestAnimationFrame(()=>{
+    if(window._deAutoScrollActive){
+      window._deAutoScrollActive=false;
+      const activeCol=$body.querySelector('.de-card.current-round')?.closest('.de-col');
+      const targetLane=$body.querySelector(`.de-lane[data-lane-key="${t.activeLane}"]`);
+      if(targetLane)targetLane.scrollIntoView({behavior:'smooth',block:'nearest'});
+      if(activeCol)activeCol.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+      return;
+    }
     const firstHit=$body.querySelector('.de-card.search-hit');
-    if(firstHit&&($('lookupRecords')?.value||'').trim()){
+    if(firstHit&&($('lookupRecords')?.value||'').trim()&&window._deTriggerSearchScroll){
+      window._deTriggerSearchScroll=false;
       firstHit.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});
       return;
     }
@@ -1425,6 +1500,7 @@ function renderTournament(){
 function createTournamentFromEntrants(entrants,mode){
   const prevT=S.tournament;
   const t=buildUniversalDE(entrants,mode);
+  captureTournamentSeedSnapshot(t);
   if(prevT)pushUndoSnapshot(t);
   S.tournament=t;
   saveState();
@@ -1462,35 +1538,7 @@ $('makeTournament').onclick=()=>{
   if(S.tournament&&!confirm(`기존 토너먼트가 있습니다. [${srcLabel}] ${entrants.length}명 기준으로 새로 생성해 덮어쓸까요?`))return;
   createTournamentFromEntrants(entrants,mode);
 };
-$('tNext').onclick=()=>{
-  const t=S.tournament,cr=getActiveRoundObj(t);if(!t||!cr||cr.saved||t.champion)return;
-  const unpicked=(cr.m||[]).filter(m=>m.a&&m.b&&m.a!=='BYE'&&m.b!=='BYE'&&!m.w).length;
-  if(unpicked>0&&!confirm(`${cr.label}에 아직 승자가 선택되지 않은 경기가 ${unpicked}건 있습니다. 그래도 저장할까요?`))return;
-  pushUndoSnapshot(t);
-  cr.saved=true;
-  propagateDoubleElim(t);
-  // WB와 LB를 번갈아가며(동시 진행 느낌) 다음 미완료 라운드 선택
-  const wb=t.lanes.wb||[], lb=t.lanes.lb||[], gf=t.lanes.gf||[];
-  const seq=[];
-  const maxLen=Math.max(wb.length,lb.length);
-  for(let i=0;i<maxLen;i++){
-    if(i<wb.length)seq.push(['wb',i]);
-    if(i<lb.length)seq.push(['lb',i]);
-  }
-  gf.forEach((_,i)=>seq.push(['gf',i]));
-  const curPos=seq.findIndex(([lk,idx])=>lk===t.activeLane&&idx===t.activeRoundIdx);
-  let found=false;
-  for(let k=curPos+1;k<seq.length;k++){
-    const [lk,idx]=seq[k];
-    if(!t.lanes[lk][idx].saved){t.activeLane=lk;t.activeRoundIdx=idx;found=true;break}
-  }
-  if(!found){
-    for(const [lk,idx] of seq){
-      if(!t.lanes[lk][idx].saved){t.activeLane=lk;t.activeRoundIdx=idx;break}
-    }
-  }
-  saveState();
-};
+
 $('tShuffle').onclick=()=>{
   const t=S.tournament;if(!t||t.mode!=='double')return;
   const lb=t.lanes.lb||[];
@@ -1546,6 +1594,7 @@ $('tRevise').onclick=()=>{
   const stale=t.swissModifiedAfterGen;
   const restored=t.undoStack.pop();
   if(stale&&restored&&!restored.swissModifiedAfterGen)restored.swissModifiedAfterGen=stale;
+  if(restored)restored._roundBaseline=null;
   S.tournament=restored;
   saveState();
 };
@@ -1640,30 +1689,34 @@ function rebuildPlayerRecordsFromRounds(){
     const skipCount=S.rounds.filter(r=>(r.skipped||r.bye)===p.id).length;
     p.byes=skipCount;
     const st=prevStatus.get(p.id);
-    if(S.mode==='auto'){
+    if(st){
+      p.status=st;
+    }else if(S.mode==='auto'){
       const wt=Math.max(1,parseInt($('wins')?.value,10)||S.wt||4);
       const lt=Math.max(1,parseInt($('losses')?.value,10)||S.lt||3);
       if(p.w>=wt)p.status='qualified';
       else if(p.l>=lt)p.status='eliminated';
       else p.status='active';
-    }else if(st){
-      p.status=st;
     }
   });
 }
 function markTournamentStaleIfPresent(reason){
   if(!S.tournament)return;
   S.tournament.swissModifiedAfterGen=reason||'스위스 라운드 전적이 수정되었습니다.';
+  S.tournament.swissModifiedDetails=computeSwissSeedDiff(S.tournament);
 }
 function syncStaleWarnings(){
-  const msg=S.tournament?.swissModifiedAfterGen;
+  const t=S.tournament;
+  const msg=t?.swissModifiedAfterGen;
+  const details=Array.isArray(t?.swissModifiedDetails)?t.swissModifiedDetails:[];
+  const detailText=details.length?` (변동: ${details.join(', ')})`:'';
   const sw=$('swissSyncWarn'),tw=$('tSyncWarn');
   if(sw){
-    if(msg){sw.style.display='block';sw.textContent='⚠ '+msg+' 이미 생성된 토너먼트의 시드와 다를 수 있으니 필요하면 토너먼트를 다시 생성하세요.'}
+    if(msg){sw.style.display='block';sw.textContent='⚠ '+msg+detailText+' 이미 생성된 토너먼트의 시드와 다를 수 있으니 필요하면 토너먼트를 다시 생성하세요.'}
     else{sw.style.display='none'}
   }
   if(tw){
-    if(msg){tw.style.display='block';tw.textContent='⚠ '+msg+' 기존 토너먼트 시드와 스위스 순위표가 일치하지 않을 수 있습니다.'}
+    if(msg){tw.style.display='block';tw.textContent='⚠ '+msg+detailText+' 기존 토너먼트 시드와 스위스 순위표가 일치하지 않을 수 있습니다.'}
     else{tw.style.display='none'}
   }
 }
@@ -1821,7 +1874,7 @@ $('downloadHtml').onclick=()=>{
   const docHtml='<!doctype html>\n'+document.documentElement.outerHTML;
   const blob=new Blob([docHtml],{type:'text/html;charset=utf-8'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download='daejinpyo_swiss_manager_v2-89_de.html';a.click();URL.revokeObjectURL(u);
+  a.href=u;a.download='daejinpyo_swiss_manager_v2-91_de.html';a.click();URL.revokeObjectURL(u);
 };
 $('printBtn').onclick=()=>window.print();
 
